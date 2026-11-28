@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مستهلكات المريض في العمليات — مركز جراحات الأنف والأذن</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body {
+      font-family: 'IBM Plex Sans Arabic', 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff; }
+      .print-area { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-teal-700 text-white flex items-center justify-center shrink-0">
+          <i data-lucide="activity" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">مستهلكات المريض في العمليات</h1>
+          <p class="text-xs text-slate-500">مركز جراحات الأنف والأذن — 3 غرف عمليات</p>
+        </div>
+      </div>
+
+      <!-- Account & Drive Status Bar -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div id="accountBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700">
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span id="accountLabel">وضع المعاينة المحلي</span>
+        </div>
+        <button id="btnQuickSync" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition">
+          <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
+          <span>مزامنة Drive</span>
+        </button>
+        <button id="btnSwitchAccount" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-semibold transition">
+          <i data-lucide="users" class="w-3.5 h-3.5"></i>
+          <span>تبديل الحساب</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 flex gap-1 overflow-x-auto border-t border-slate-100">
+      <button type="button" data-tab="entry" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-teal-700 text-teal-800 whitespace-nowrap flex items-center gap-2">
+        <i data-lucide="clipboard-plus" class="w-4 h-4"></i>
+        <span>صرف حالة عمليات</span>
+      </button>
+      <button type="button" data-tab="cases" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap flex items-center gap-2">
+        <i data-lucide="folder-kanban" class="w-4 h-4"></i>
+        <span>سجل الحالات (<span id="casesCountBadge">0</span>)</span>
+      </button>
+      <button type="button" data-tab="inventory" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap flex items-center gap-2">
+        <i data-lucide="package-check" class="w-4 h-4"></i>
+        <span>مخزن المستهلكات واللوتات</span>
+      </button>
+      <button type="button" data-tab="cloud" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap flex items-center gap-2">
+        <i data-lucide="settings" class="w-4 h-4"></i>
+        <span>إعدادات Drive وFirebase</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- KPI Summary Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 no-print">
+      <div class="bg-white rounded-xl border border-slate-200 p-4">
+        <div class="text-xs text-slate-500">حالات العمليات المسجلة</div>
+        <div id="kpiCases" class="text-2xl font-bold text-slate-900 mt-1">0</div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4">
+        <div class="text-xs text-slate-500">إجمالي تكلفة المستهلكات</div>
+        <div id="kpiTotalCost" class="text-2xl font-bold text-teal-700 mt-1">0 ج.م</div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4">
+        <div class="text-xs text-slate-500">أصناف منخفضة / قريبة الانتهاء</div>
+        <div id="kpiAlerts" class="text-2xl font-bold text-amber-600 mt-1">0</div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4">
+        <div class="text-xs text-slate-500">آخر مزامنة سحابية</div>
+        <div id="kpiSyncTime" class="text-sm font-semibold text-slate-700 mt-2">محلي فقط</div>
+      </div>
+    </section>
+
+    <!-- TAB 1: OR Case Entry -->
+    <section id="tab-entry" class="tab-panel space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left/Right Form Column -->
+        <div class="lg:col-span-5 space-y-5 no-print">
+          <!-- Patient & OR Info -->
+          <div class="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-bold text-slate-900">1. بيانات المريض والعملية</h2>
+              <button id="btnResetCase" type="button" class="text-xs text-slate-500 hover:text-rose-600 font-medium">تفريغ النموذج</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">رقم الملف الطبي (MRN)</label>
+                <input id="caseMrn" type="text" placeholder="مثال: ENT-1042" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">غرفة العمليات</label>
+                <select id="caseOrRoom" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+                  <option value="غرفة عمليات 1">غرفة عمليات 1 (رئيسية)</option>
+                  <option value="غرفة عمليات 2">غرفة عمليات 2 (مناظير)</option>
+                  <option value="غرفة عمليات 3">غرفة عمليات 3 (جراحات اليوم الواحد)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">اسم المريض الرباعي</label>
+              <input id="casePatientName" type="text" placeholder="أدخل اسم المريض" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">الجراح المسؤول</label>
+                <input id="caseSurgeon" type="text" placeholder="د. ..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">سقف مستهلكات الباقة (ج.م)</label>
+                <input id="caseBudget" type="number" min="0" value="3500" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">نوع الإجراء الجراحي</label>
+              <input id="caseProcedure" type="text" placeholder="مثال: استئصال اللوزتين واللحمية" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+            </div>
+
+            <!-- Procedure Kit Quick Load -->
+            <div class="pt-2 border-t border-slate-100">
+              <div class="text-xs font-semibold text-slate-700 mb-2">تحميل باكيدج عملية جاهز (نقرة واحدة):</div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" data-kit="tonsil" class="kit-btn px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-semibold transition">+ باكيدج اللوزتين</button>
+                <button type="button" data-kit="fess" class="kit-btn px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-semibold transition">+ باكيدج مناظير الجيوب FESS</button>
+                <button type="button" data-kit="ear" class="kit-btn px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold transition">+ باكيدج جراحة الأذن</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Add Consumable Item -->
+          <div class="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+            <h2 class="text-base font-bold text-slate-900">2. إضافة مستهلكات من المخزن / الباركود</h2>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">اختر الصنف أو امسح الباركود</label>
+              <select id="itemSelect" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"></select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">الكمية المصروفة</label>
+                <input id="itemQty" type="number" min="1" value="1" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">الباركود السريع</label>
+                <input id="barcodeInput" type="text" placeholder="مثال: ENT-001" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+              </div>
+            </div>
+            <button id="btnAddItem" type="button" class="w-full py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition flex items-center justify-center gap-2">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>إضافة لقائمة مستهلكات المريض</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Current Case Cart / Receipt -->
+        <div class="lg:col-span-7">
+          <div class="bg-white rounded-xl border border-slate-200 p-5 print-area flex flex-col h-full">
+            <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-200">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">كشف مستهلكات الحالة الجراحية</h2>
+                <p id="previewCaseHeader" class="text-xs text-slate-500 mt-1">لم يتم إدخال بيانات المريض بعد — أضف الأصناف للمعاينة</p>
+              </div>
+              <div class="text-left">
+                <div class="text-xs text-slate-500">إجمالي التكلفة</div>
+                <div id="cartTotalDisplay" class="text-xl font-bold text-teal-700">0 ج.م</div>
+              </div>
+            </div>
+
+            <!-- Budget Margin Warning -->
+            <div id="budgetWarning" class="hidden mt-3 px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+              <span id="budgetWarningText"></span>
+            </div>
+
+            <!-- Table -->
+            <div class="overflow-x-auto mt-4 flex-1">
+              <table class="w-full text-sm text-right">
+                <thead>
+                  <tr class="border-b border-slate-200 text-xs text-slate-500">
+                    <th class="py-2 px-2">الصنف</th>
+                    <th class="py-2 px-2">رقم التشغيلة (Lot)</th>
+                    <th class="py-2 px-2">الصلاحية</th>
+                    <th class="py-2 px-2">الكمية</th>
+                    <th class="py-2 px-2">السعر</th>
+                    <th class="py-2 px-2">الإجمالي</th>
+                    <th class="py-2 px-2 no-print">حذف</th>
+                  </tr>
+                </thead>
+                <tbody id="cartTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+              <div id="emptyCartMsg" class="py-12 text-center text-slate-400 text-sm">
+                لا توجد مستهلكات مضافة لهذه الحالة حتى الآن. اختر باكيدج عملية أو أضف أصنافًا من القائمة.
+              </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="pt-4 mt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 no-print">
+              <div class="text-xs text-slate-500">يتم خصم الكميات تلقائيًا من رصيد المخزن عند الاعتماد.</div>
+              <div class="flex flex-wrap gap-2">
+                <button id="btnPrintCase" type="button" class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold flex items-center gap-1.5">
+                  <i data-lucide="printer" class="w-4 h-4"></i>
+                  <span>طباعة الإذن</span>
+                </button>
+                <button id="btnSaveCase" type="button" class="px-5 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold flex items-center gap-1.5">
+                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                  <span>اعتماد وحفظ الحالة</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Cases Log & Analytics -->
+    <section id="tab-cases" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-8 bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-base font-bold text-slate-900">سجل حالات العمليات المعتمدة</h2>
+            <div class="flex flex-wrap gap-2">
+              <input id="filterCaseSearch" type="text" placeholder="بحث بالاسم أو MRN..." class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600" />
+              <select id="filterCaseRoom" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs bg-white">
+                <option value="">كل غرف العمليات</option>
+                <option value="غرفة عمليات 1">غرفة عمليات 1</option>
+                <option value="غرفة عمليات 2">غرفة عمليات 2</option>
+                <option value="غرفة عمليات 3">غرفة عمليات 3</option>
+              </select>
+              <button id="btnExportCsv" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">تصدير CSV</button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-right">
+              <thead>
+                <tr class="border-b border-slate-200 text-xs text-slate-500">
+                  <th class="py-2 px-2">التاريخ</th>
+                  <th class="py-2 px-2">المريض (MRN)</th>
+                  <th class="py-2 px-2">الغرفة والعملية</th>
+                  <th class="py-2 px-2">الجراح</th>
+                  <th class="py-2 px-2">عدد الأصناف</th>
+                  <th class="py-2 px-2">التكلفة</th>
+                  <th class="py-2 px-2">إجراء</th>
+                </tr>
+              </thead>
+              <tbody id="casesTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-5 flex flex-col">
+          <h2 class="text-base font-bold text-slate-900 mb-3">تكلفة المستهلكات حسب غرفة العمليات</h2>
+          <div class="relative h-72 w-full">
+            <canvas id="orCostChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Inventory & Lots -->
+    <section id="tab-inventory" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">مخزن مستهلكات العمليات (سياسة FEFO)</h2>
+            <p class="text-xs text-slate-500">متابعة الأرصدة وأرقام التشغيلات وتنبيهات انتهاء الصلاحية</p>
+          </div>
+          <button id="btnOpenAddStockModal" type="button" class="px-4 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>إضافة صنف / توريد جديد</span>
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-right">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs text-slate-500">
+                <th class="py-2 px-2">الكود / الباركود</th>
+                <th class="py-2 px-2">اسم الصنف</th>
+                <th class="py-2 px-2">التصنيف</th>
+                <th class="py-2 px-2">رقم التشغيلة (Lot)</th>
+                <th class="py-2 px-2">تاريخ الانتهاء</th>
+                <th class="py-2 px-2">الرصيد المتاح</th>
+                <th class="py-2 px-2">سعر الوحدة</th>
+                <th class="py-2 px-2">الحالة</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Google Drive & Firebase Settings -->
+    <section id="tab-cloud" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+          <h2 class="text-base font-bold text-slate-900">إعدادات الربط السحابي (Google Drive OAuth 2.0)</h2>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            يعمل هذا التطبيق مباشرة على <strong>Firebase Hosting</strong> بدون خادم خلفي. لحفظ البيانات على Google Drive والتبديل بين عدة حسابات، أدخل بيانات اعتماد OAuth 2.0 من Google Cloud Console.
+          </p>
+
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Google OAuth 2.0 Client ID</label>
+              <input id="cfgClientId" type="text" placeholder="1234567890-abcdefg.apps.googleusercontent.com" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono text-left" dir="ltr" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">نطاق الصلاحية (Scope)</label>
+                <select id="cfgScope" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+                  <option value="https://www.googleapis.com/auth/drive.file">drive.file (ملفات التطبيق فقط — موصى به)</option>
+                  <option value="https://www.googleapis.com/auth/drive">drive (وصول كامل لمجلدات مشتركة)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">معرّف المجلد المشترك (اختياري)</label>
+                <input id="cfgFolderId" type="text" placeholder="Folder ID للعمل المشترك بين الحسابات" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono text-left" dir="ltr" />
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2 pt-2">
+            <button id="btnSaveCloudConfig" type="button" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">حفظ الإعدادات</button>
+            <button id="btnGoogleSignIn" type="button" class="px-4 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold flex items-center gap-1.5">
+              <i data-lucide="log-in" class="w-4 h-4"></i>
+              <span>تسجيل الدخول / تبديل حساب Google</span>
+            </button>
+            <button id="btnPullDrive" type="button" class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">استرجاع البيانات من Drive</button>
+          </div>
+
+          <div id="connectedAccountsList" class="pt-3 border-t border-slate-100 space-y-2">
+            <div class="text-xs font-semibold text-slate-700">الحسابات المسجلة في الجلسة:</div>
+            <div id="accountsChips" class="flex flex-wrap gap-2 text-xs text-slate-500">لا يوجد حساب Google متصل حاليًا (تعمل البيانات محليًا).</div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+          <h2 class="text-base font-bold text-slate-900">النشر على Firebase بدون جهاز شخصي</h2>
+          <ol class="text-xs text-slate-600 space-y-2 list-decimal pr-4 leading-relaxed">
+            <li>أنشئ مشروعًا في <strong>Firebase Console</strong> وفعّل <strong>Hosting</strong>.</li>
+            <li>في <strong>Google Cloud Console</strong> لنفس المشروع، فعّل <strong>Google Drive API</strong> وأضف رابط موقعك (<span class="font-mono">https://project-id.web.app</span>) في Authorized JavaScript Origins.</li>
+            <li>استخدم زر <strong>تنزيل index.html الجاهز</strong> أدناه، ثم ارفعه عبر <strong>GitHub + Firebase</strong> أو <strong>Google Cloud Shell</strong> مباشرة في المتصفح.</li>
+          </ol>
+          <div class="pt-2 flex flex-wrap gap-2">
+            <button id="btnDownloadDeployHtml" type="button" class="px-4 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold flex items-center gap-1.5">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>تنزيل index.html للنشر على Firebase</span>
+            </button>
+            <button id="btnDownloadJsonBackup" type="button" class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">نسخة احتياطية JSON</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: Add New Stock Item -->
+  <div id="stockModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50 no-print">
+    <div class="bg-white rounded-xl max-w-md w-full p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">إضافة صنف / تشغيلة للمخزن</h3>
+        <button id="btnCloseStockModal" type="button" class="text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">الكود / الباركود</label>
+            <input id="newSku" type="text" placeholder="ENT-011" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">التصنيف</label>
+            <select id="newCat" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="خيوط جراحية">خيوط جراحية</option>
+              <option value="مستهلكات مناظير">مستهلكات مناظير</option>
+              <option value="تخدير وممرات هوائية">تخدير وممرات هوائية</option>
+              <option value="حشوات وغيارات">حشوات وغيارات</option>
+              <option value="أدوات معقمة أحادية">أدوات معقمة أحادية</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">اسم الصنف</label>
+          <input id="newName" type="text" placeholder="مثال: حشوة أنف Merocel 8cm" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">رقم التشغيلة (Lot)</label>
+            <input id="newLot" type="text" placeholder="LOT-2026-99" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">تاريخ الانتهاء</label>
+            <input id="newExpiry" type="date" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">الكمية الموردة</label>
+            <input id="newStock" type="number" min="1" value="20" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">سعر الوحدة (ج.م)</label>
+            <input id="newPrice" type="number" min="1" value="150" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btnCancelStockModal" type="button" class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700">إلغاء</button>
+        <button id="btnSaveNewStock" type="button" class="px-4 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold">حفظ الصنف</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-5 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold hidden items-center gap-2 z-50 no-print">
+    <span id="toastMsg"></span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'ent_or_consumables_v1';
+    const DRIVE_FILENAME = 'ent_or_consumables_db.json';
+
+    const DEFAULT_INVENTORY = [
+      { id: 'ENT-001', name: 'خيط جراحي Vicryl 3-0 قابل للامتصاص', category: 'خيوط جراحية', lot: 'VC-2604', expiry: '2027-08-15', stock: 45, minStock: 10, price: 185 },
+      { id: 'ENT-002', name: 'حشوة أنف Merocel قياس 8 سم', category: 'حشوات وغيارات', lot: 'MR-2611', expiry: '2027-05-20', stock: 30, minStock: 8, price: 240 },
+      { id: 'ENT-003', name: 'أنبوبة حنجرية معززة (RAE Oral) مقاس 6.0', category: 'تخدير وممرات هوائية', lot: 'ET-2601', expiry: '2026-12-30', stock: 12, minStock: 10, price: 160 },
+      { id: 'ENT-004', name: 'شفرة كاوٍ أحادي القطب مع شفط (Suction Coagulator)', category: 'أدوات معقمة أحادية', lot: 'SC-2608', expiry: '2028-02-10', stock: 22, minStock: 6, price: 420 },
+      { id: 'ENT-005', name: 'سيرنجة مضخة غسيل مناظير الجيوب (FESS Tubing)', category: 'مستهلكات مناظير', lot: 'FT-2605', expiry: '2027-11-01', stock: 18, minStock: 5, price: 390 },
+      { id: 'ENT-006', name: 'جيل فوم مرقئ للنزيف (Gelfoam / Spongostan)', category: 'حشوات وغيارات', lot: 'GF-2602', expiry: '2027-01-15', stock: 8, minStock: 10, price: 210 },
+      { id: 'ENT-007', name: 'أنبوبة تهوية للأذن الوسطى (Grommet Tube)', category: 'أدوات معقمة أحادية', lot: 'GR-2609', expiry: '2028-06-30', stock: 25, minStock: 5, price: 320 },
+      { id: 'ENT-008', name: 'غطاء ميكروسكوب جراحي معقم (Microscope Drape)', category: 'مستهلكات مناظير', lot: 'MD-2603', expiry: '2027-09-12', stock: 16, minStock: 6, price: 280 },
+      { id: 'ENT-009', name: 'قفازات جراحية معقمة خالية من البودرة (زوج)', category: 'أدوات معقمة أحادية', lot: 'GL-2610', expiry: '2028-04-01', stock: 120, minStock: 30, price: 45 },
+      { id: 'ENT-010', name: 'باك شاش وأشرطة أنفية معقمة (ENT Gauze Pack)', category: 'حشوات وغيارات', lot: 'GZ-2607', expiry: '2027-10-18', stock: 55, minStock: 15, price: 95 }
+    ];
+
+    const PROCEDURE_KITS = {
+      tonsil: {
+        label: 'استئصال اللوزتين واللحمية',
+        budget: 2400,
+        items: [
+          { id: 'ENT-003', qty: 1 },
+          { id: 'ENT-004', qty: 1 },
+          { id: 'ENT-001', qty: 2 },
+          { id: 'ENT-009', qty: 3 },
+          { id: 'ENT-010', qty: 2 }
+        ]
+      },
+      fess: {
+        label: 'جراحة مناظير الجيوب الأنفية (FESS)',
+        budget: 3800,
+        items: [
+          { id: 'ENT-005', qty: 1 },
+          { id: 'ENT-002', qty: 2 },
+          { id: 'ENT-006', qty: 1 },
+          { id: 'ENT-009', qty: 4 },
+          { id: 'ENT-010', qty: 2 }
+        ]
+      },
+      ear: {
+        label: 'ترقيع طبلة الأذن / أنابيب تهوية',
+        budget: 3200,
+        items: [
+          { id: 'ENT-008', qty: 1 },
+          { id: 'ENT-007', qty: 1 },
+          { id: 'ENT-006', qty: 1 },
+          { id: 'ENT-001', qty: 1 },
+          { id: 'ENT-009', qty: 3 }
+        ]
+      }
+    };
+
+    const INITIAL_CASES = [
+      {
+        caseId: 'OP-2026-01',
+        date: '2026-11-28',
+        mrn: 'ENT-1038',
+        patientName: 'أحمد محمود السيد',
+        orRoom: 'غرفة عمليات 1',
+        surgeon: 'د. كريم عبد الله',
+        procedure: 'استئصال اللوزتين واللحمية',
+        budget: 2400,
+        items: [
+          { id: 'ENT-003', name: 'أنبوبة حنجرية معززة (RAE Oral) مقاس 6.0', lot: 'ET-2601', expiry: '2026-12-30', qty: 1, price: 160 },
+          { id: 'ENT-004', name: 'شفرة كاوٍ أحادي القطب مع شفط (Suction Coagulator)', lot: 'SC-2608', expiry: '2028-02-10', qty: 1, price: 420 },
+          { id: 'ENT-001', name: 'خيط جراحي Vicryl 3-0 قابل للامتصاص', lot: 'VC-2604', expiry: '2027-08-15', qty: 2, price: 185 },
+          { id: 'ENT-009', name: 'قفازات جراحية معقمة خالية من البودرة (زوج)', lot: 'GL-2610', expiry: '2028-04-01', qty: 3, price: 45 }
+        ],
+        totalCost: 1085,
+        recordedBy: 'حساب محلي'
+      },
+      {
+        caseId: 'OP-2026-02',
+        date: '2026-11-28',
+        mrn: 'ENT-1041',
+        patientName: 'سارة حسن علي',
+        orRoom: 'غرفة عمليات 2',
+        surgeon: 'د. محمد صلاح',
+        procedure: 'جراحة مناظير الجيوب الأنفية (FESS)',
+        budget: 3800,
+        items: [
+          { id: 'ENT-005', name: 'سيرنجة مضخة غسيل مناظير الجيوب (FESS Tubing)', lot: 'FT-2605', expiry: '2027-11-01', qty: 1, price: 390 },
+          { id: 'ENT-002', name: 'حشوة أنف Merocel قياس 8 سم', lot: 'MR-2611', expiry: '2027-05-20', qty: 2, price: 240 },
+          { id: 'ENT-006', name: 'جيل فوم مرقئ للنزيف (Gelfoam / Spongostan)', lot: 'GF-2602', expiry: '2027-01-15', qty: 1, price: 210 }
+        ],
+        totalCost: 1080,
+        recordedBy: 'حساب محلي'
+      }
+    ];
+
+    let state = {
+      inventory: JSON.parse(JSON.stringify(DEFAULT_INVENTORY)),
+      cases: JSON.parse(JSON.stringify(INITIAL_CASES)),
+      cart: [],
+      cloud: {
+        clientId: '',
+        scope: 'https://www.googleapis.com/auth/drive.file',
+        folderId: '',
+        activeAccount: null,
+        accounts: [],
+        lastSync: 'محلي فقط',
+        driveFileId: null
+      }
+    };
+
+    let orChartInstance = null;
+    let gisTokenClient = null;
+    let accessToken = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.inventory) state.inventory = parsed.inventory;
+          if (parsed.cases) state.cases = parsed.cases;
+          if (parsed.cloud) state.cloud = Object.assign(state.cloud, parsed.cloud);
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          inventory: state.inventory,
+          cases: state.cases,
+          cloud: {
+            clientId: state.cloud.clientId,
+            scope: state.cloud.scope,
+            folderId: state.cloud.folderId,
+            lastSync: state.cloud.lastSync,
+            driveFileId: state.cloud.driveFileId
+          }
+        }));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      t.classList.remove('hidden');
+      t.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        t.classList.add('hidden');
+        t.classList.remove('flex');
+      }, 3200);
+    }
+
+    function isExpiringSoon(dateStr) {
+      const diff = (new Date(dateStr) - new Date()) / (1000 * 60 * 60 * 24);
+      return diff <= 90;
+    }
+
+    function renderKPIs() {
+      document.getElementById('kpiCases').textContent = state.cases.length;
+      document.getElementById('casesCountBadge').textContent = state.cases.length;
+      const totalAll = state.cases.reduce((sum, c) => sum + (Number(c.totalCost) || 0), 0);
+      document.getElementById('kpiTotalCost').textContent = totalAll.toLocaleString('ar-EG') + ' ج.م';
+      const alerts = state.inventory.filter(i => i.stock <= i.minStock || isExpiringSoon(i.expiry)).length;
+      document.getElementById('kpiAlerts').textContent = alerts;
+      document.getElementById('kpiSyncTime').textContent = state.cloud.lastSync || 'محلي فقط';
+
+      const dot = document.getElementById('statusDot');
+      const label = document.getElementById('accountLabel');
+      if (state.cloud.activeAccount) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        label.textContent = state.cloud.activeAccount;
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        label.textContent = 'وضع المعاينة المحلي';
+      }
+    }
+
+    function renderItemDropdown() {
+      const sel = document.getElementById('itemSelect');
+      sel.innerHTML = state.inventory.map(item =>
+        `<option value="${item.id}">${item.id} — ${item.name} (متاح: ${item.stock} | ${item.price} ج.م)</option>`
+      ).join('');
+    }
+
+    function renderCart() {
+      const mrn = document.getElementById('caseMrn').value.trim();
+      const name = document.getElementById('casePatientName').value.trim();
+      const room = document.getElementById('caseOrRoom').value;
+      const proc = document.getElementById('caseProcedure').value.trim();
+      const budget = Number(document.getElementById('caseBudget').value) || 0;
+
+      const headerEl = document.getElementById('previewCaseHeader');
+      headerEl.textContent = (name || mrn)
+        ? `${name || 'مريض غير مسمى'} (${mrn || 'بدون رقم'}) — ${room}${proc ? ' · ' + proc : ''}`
+        : 'لم يتم إدخال بيانات المريض بعد — أضف الأصناف للمعاينة';
+
+      const tbody = document.getElementById('cartTableBody');
+      const emptyMsg = document.getElementById('emptyCartMsg');
+
+      if (state.cart.length === 0) {
+        tbody.innerHTML = '';
+        emptyMsg.classList.remove('hidden');
+      } else {
+        emptyMsg.classList.add('hidden');
+        tbody.innerHTML = state.cart.map((c, idx) => `
+          <tr>
+            <td class="py-2.5 px-2 font-medium text-slate-900">${c.name}</td>
+            <td class="py-2.5 px-2 font-mono text-xs text-slate-600">${c.lot}</td>
+            <td class="py-2.5 px-2 text-xs text-slate-600">${c.expiry}</td>
+            <td class="py-2.5 px-2">
+              <input type="number" min="1" value="${c.qty}" data-cart-idx="${idx}" class="cart-qty-input w-16 rounded border border-slate-300 px-2 py-1 text-xs text-center" />
+            </td>
+            <td class="py-2.5 px-2 text-xs">${c.price} ج.م</td>
+            <td class="py-2.5 px-2 font-semibold text-slate-900">${(c.qty * c.price).toLocaleString('ar-EG')} ج.م</td>
+            <td class="py-2.5 px-2 no-print">
+              <button type="button" data-remove-idx="${idx}" class="cart-remove-btn text-rose-600 hover:text-rose-800 text-xs font-semibold">حذف</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      const total = state.cart.reduce((s, c) => s + c.qty * c.price, 0);
+      document.getElementById('cartTotalDisplay').textContent = total.toLocaleString('ar-EG') + ' ج.م';
+
+      const warnEl = document.getElementById('budgetWarning');
+      if (budget > 0 && total > budget) {
+        warnEl.classList.remove('hidden');
+        document.getElementById('budgetWarningText').textContent = `تنبيه: تكلفة المستهلكات (${total} ج.م) تجاوزت سقف الباقة الجراحية (${budget} ج.م) بمقدار ${total - budget} ج.م.`;
+      } else {
+        warnEl.classList.add('hidden');
+      }
+    }
+
+    function addItemToCart(itemId, qty) {
+      const inv = state.inventory.find(i => i.id.toLowerCase() === itemId.toLowerCase());
+      if (!inv) {
+        showToast('لم يتم العثور على الصنف بهذا الكود');
+        return;
+      }
+      if (inv.stock < qty) {
+        showToast(`الرصيد المتاح من ${inv.name} هو ${inv.stock} فقط`);
+        return;
+      }
+      const existing = state.cart.find(c => c.id === inv.id);
+      if (existing) {
+        if (existing.qty + qty > inv.stock) {
+          showToast('الكمية المطلوبة تتجاوز رصيد المخزن');
+          return;
+        }
+        existing.qty += qty;
+      } else {
+        state.cart.push({
+          id: inv.id,
+          name: inv.name,
+          lot: inv.lot,
+          expiry: inv.expiry,
+          qty: qty,
+          price: inv.price
+        });
+      }
+      renderCart();
+    }
+
+    function renderCases() {
+      const q = document.getElementById('filterCaseSearch').value.trim().toLowerCase();
+      const room = document.getElementById('filterCaseRoom').value;
+      const filtered = state.cases.filter(c => {
+        const matchQ = !q || c.patientName.toLowerCase().includes(q) || c.mrn.toLowerCase().includes(q) || c.procedure.toLowerCase().includes(q);
+        const matchR = !room || c.orRoom === room;
+        return matchQ && matchR;
+      });
+
+      const tbody = document.getElementById('casesTableBody');
+      tbody.innerHTML = filtered.map(c => `
+        <tr>
+          <td class="py-2.5 px-2 text-xs text-slate-600 whitespace-nowrap">${c.date}</td>
+          <td class="py-2.5 px-2">
+            <div class="font-semibold text-slate-900">${c.patientName}</div>
+            <div class="text-xs text-slate-500 font-mono">${c.mrn}</div>
+          </td>
+          <td class="py-2.5 px-2">
+            <div class="text-xs font-semibold text-teal-800">${c.orRoom}</div>
+            <div class="text-xs text-slate-600">${c.procedure}</div>
+          </td>
+          <td class="py-2.5 px-2 text-xs text-slate-700">${c.surgeon || '—'}</td>
+          <td class="py-2.5 px-2 text-xs font-semibold">${c.items.reduce((s, i) => s + i.qty, 0)}</td>
+          <td class="py-2.5 px-2 font-bold text-slate-900 whitespace-nowrap">${Number(c.totalCost).toLocaleString('ar-EG')} ج.م</td>
+          <td class="py-2.5 px-2">
+            <button type="button" data-load-case="${c.caseId}" class="load-case-btn text-xs text-teal-700 hover:underline font-semibold">عرض</button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="7" class="py-6 text-center text-slate-400 text-xs">لا توجد حالات مطابقة</td></tr>';
+
+      renderChart();
+    }
+
+    function renderChart() {
+      const rooms = ['غرفة عمليات 1', 'غرفة عمليات 2', 'غرفة عمليات 3'];
+      const totals = rooms.map(r => state.cases.filter(c => c.orRoom === r).reduce((s, c) => s + Number(c.totalCost || 0), 0));
+      const ctx = document.getElementById('orCostChart').getContext('2d');
+      if (orChartInstance) orChartInstance.destroy();
+      orChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: rooms,
+          datasets: [{
+            label: 'إجمالي تكلفة المستهلكات (ج.م)',
+            data: totals,
+            backgroundColor: ['#0f766e', '#0369a1', '#475569'],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+    }
+
+    function renderInventory() {
+      const tbody = document.getElementById('inventoryTableBody');
+      tbody.innerHTML = state.inventory.map(item => {
+        const low = item.stock <= item.minStock;
+        const expSoon = isExpiringSoon(item.expiry);
+        let badge = '<span class="px-2 py-0.5 rounded-full text-xs bg-emerald-50 text-emerald-700 font-semibold">متاح</span>';
+        if (low && expSoon) badge = '<span class="px-2 py-0.5 rounded-full text-xs bg-rose-50 text-rose-700 font-semibold">نقص وقرب انتهاء</span>';
+        else if (low) badge = '<span class="px-2 py-0.5 rounded-full text-xs bg-amber-50 text-amber-700 font-semibold">رصيد منخفض</span>';
+        else if (expSoon) badge = '<span class="px-2 py-0.5 rounded-full text-xs bg-rose-50 text-rose-700 font-semibold">ينتهي قريبًا</span>';
+
+        return `
+          <tr>
+            <td class="py-2.5 px-2 font-mono text-xs text-slate-600">${item.id}</td>
+            <td class="py-2.5 px-2 font-semibold text-slate-900">${item.name}</td>
+            <td class="py-2.5 px-2 text-xs text-slate-600">${item.category}</td>
+            <td class="py-2.5 px-2 font-mono text-xs text-slate-600">${item.lot}</td>
+            <td class="py-2.5 px-2 text-xs text-slate-600">${item.expiry}</td>
+            <td class="py-2.5 px-2 font-bold text-slate-900">${item.stock}</td>
+            <td class="py-2.5 px-2 text-xs">${item.price} ج.م</td>
+            <td class="py-2.5 px-2">${badge}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderCloudSettings() {
+      document.getElementById('cfgClientId').value = state.cloud.clientId || '';
+      document.getElementById('cfgScope').value = state.cloud.scope || 'https://www.googleapis.com/auth/drive.file';
+      document.getElementById('cfgFolderId').value = state.cloud.folderId || '';
+      const chips = document.getElementById('accountsChips');
+      if (state.cloud.accounts.length === 0) {
+        chips.innerHTML = 'لا يوجد حساب Google متصل حاليًا (تعمل البيانات محليًا).';
+      } else {
+        chips.innerHTML = state.cloud.accounts.map(acc => `
+          <span class="px-2.5 py-1 rounded-full border ${acc === state.cloud.activeAccount ? 'bg-teal-50 border-teal-300 text-teal-800 font-semibold' : 'bg-slate-50 border-slate-200 text-slate-600'}">
+            ${acc}
+          </span>
+        `).join('');
+      }
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('tab-' + tabName).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        const active = b.dataset.tab === tabName;
+        b.classList.toggle('border-teal-700', active);
+        b.classList.toggle('text-teal-800', active);
+        b.classList.toggle('font-semibold', active);
+        b.classList.toggle('border-transparent', !active);
+        b.classList.toggle('text-slate-600', !active);
+      });
+      if (tabName === 'cases') renderChart();
+    }
+
+    // Google Drive GIS Integration
+    function loadGisScript() {
+      return new Promise((resolve, reject) => {
+        if (window.google && window.google.accounts) return resolve();
+        const s = document.createElement('script');
+        s.src = 'https://accounts.google.com/gsi/client';
+        s.async = true;
+        s.onload = resolve;
+        s.onerror = () => reject(new Error('تعذر تحميل مكتبة تسجيل دخول Google'));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function connectGoogleAccount() {
+      const clientId = document.getElementById('cfgClientId').value.trim() || state.cloud.clientId;
+      if (!clientId) {
+        switchTab('cloud');
+        showToast('أدخل Google OAuth Client ID في الإعدادات أولًا');
+        return;
+      }
+      state.cloud.clientId = clientId;
+      state.cloud.scope = document.getElementById('cfgScope').value;
+      state.cloud.folderId = document.getElementById('cfgFolderId').value.trim();
+      saveState();
+
+      try {
+        await loadGisScript();
+        gisTokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: clientId,
+          scope: state.cloud.scope + ' https://www.googleapis.com/auth/userinfo.email',
+          prompt: 'select_account',
+          callback: async (resp) => {
+            if (resp.error) {
+              showToast('تم إلغاء أو رفض تسجيل الدخول');
+              return;
+            }
+            accessToken = resp.access_token;
+            try {
+              const uRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                headers: { Authorization: 'Bearer ' + accessToken }
+              });
+              const user = await uRes.json();
+              const email = user.email || 'حساب Google متصل';
+              state.cloud.activeAccount = email;
+              if (!state.cloud.accounts.includes(email)) state.cloud.accounts.push(email);
+              saveState();
+              renderKPIs();
+              renderCloudSettings();
+              showToast('تم الاتصال بحساب: ' + email);
+            } catch (e) {
+              showToast('تم الحصول على الصلاحية بنجاح');
+            }
+          }
+        });
+        gisTokenClient.requestAccessToken();
+      } catch (err) {
+        showToast('الاتصال بـ Google متاح عند التشغيل من استضافة Firebase الفعلية');
+      }
+    }
+
+    async function syncToGoogleDrive() {
+      if (!accessToken) {
+        showToast('تم الحفظ محليًا. للرفع إلى Drive سجّل الدخول بحساب Google من الإعدادات');
+        return;
+      }
+      try {
+        const payload = JSON.stringify({ inventory: state.inventory, cases: state.cases, updatedAt: new Date().toISOString() }, null, 2);
+        const searchQ = encodeURIComponent(`name='${DRIVE_FILENAME}' and trashed=false`);
+        const findRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${searchQ}&fields=files(id,name)`, {
+          headers: { Authorization: 'Bearer ' + accessToken }
+        });
+        const findData = await findRes.json();
+        const fileId = findData.files && findData.files[0] ? findData.files[0].id : state.cloud.driveFileId;
+
+        const metadata = { name: DRIVE_FILENAME, mimeType: 'application/json' };
+        if (!fileId && state.cloud.folderId) metadata.parents = [state.cloud.folderId];
+
+        const boundary = 'ent_boundary_2026';
+        const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${payload}\r\n--${boundary}--`;
+        const url = fileId
+          ? `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=multipart`
+          : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+
+        const upRes = await fetch(url, {
+          method: fileId ? 'PATCH' : 'POST',
+          headers: {
+            Authorization: 'Bearer ' + accessToken,
+            'Content-Type': `multipart/related; boundary=${boundary}`
+          },
+          body
+        });
+        const upData = await upRes.json();
+        state.cloud.driveFileId = upData.id || fileId;
+        state.cloud.lastSync = new Date().toLocaleTimeString('ar-EG');
+        saveState();
+        renderKPIs();
+        showToast('تمت المزامنة مع Google Drive بنجاح');
+      } catch (e) {
+        showToast('تعذرت المزامنة مع Drive — تم الحفظ محليًا');
+      }
+    }
+
+    async function pullFromGoogleDrive() {
+      if (!accessToken) {
+        showToast('سجّل الدخول بحساب Google أولًا');
+        return;
+      }
+      try {
+        const searchQ = encodeURIComponent(`name='${DRIVE_FILENAME}' and trashed=false`);
+        const findRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${searchQ}&fields=files(id,name)`, {
+          headers: { Authorization: 'Bearer ' + accessToken }
+        });
+        const findData = await findRes.json();
+        if (!findData.files || !findData.files[0]) {
+          showToast('لا يوجد ملف قاعدة بيانات محفوظ على هذا الحساب بعد');
+          return;
+        }
+        const fileId = findData.files[0].id;
+        const dataRes = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
+          headers: { Authorization: 'Bearer ' + accessToken }
+        });
+        const data = await dataRes.json();
+        if (data.inventory) state.inventory = data.inventory;
+        if (data.cases) state.cases = data.cases;
+        state.cloud.driveFileId = fileId;
+        state.cloud.lastSync = new Date().toLocaleTimeString('ar-EG');
+        saveState();
+        renderAll();
+        showToast('تم استرجاع البيانات من Google Drive');
+      } catch (e) {
+        showToast('حدث خطأ أثناء قراءة الملف من Drive');
+      }
+    }
+
+    function renderAll() {
+      renderKPIs();
+      renderItemDropdown();
+      renderCart();
+      renderCases();
+      renderInventory();
+      renderCloudSettings();
+    }
+
+    // Event Bindings
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderAll();
+      if (window.lucide) lucide.createIcons();
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      ['caseMrn', 'casePatientName', 'caseOrRoom', 'caseProcedure', 'caseBudget'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderCart);
+      });
+
+      document.querySelectorAll('.kit-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const kit = PROCEDURE_KITS[btn.dataset.kit];
+          if (!kit) return;
+          document.getElementById('caseProcedure').value = kit.label;
+          document.getElementById('caseBudget').value = kit.budget;
+          kit.items.forEach(k => addItemToCart(k.id, k.qty));
+          showToast('تم تحميل ' + kit.label);
+        });
+      });
+
+      document.getElementById('btnAddItem').addEventListener('click', () => {
+        const barcode = document.getElementById('barcodeInput').value.trim();
+        const selected = document.getElementById('itemSelect').value;
+        const qty = Math.max(1, Number(document.getElementById('itemQty').value) || 1);
+        addItemToCart(barcode || selected, qty);
+        document.getElementById('barcodeInput').value = '';
+      });
+
+      document.getElementById('cartTableBody').addEventListener('input', (e) => {
+        if (e.target.classList.contains('cart-qty-input')) {
+          const idx = Number(e.target.dataset.cartIdx);
+          const newQty = Math.max(1, Number(e.target.value) || 1);
+          const item = state.cart[idx];
+          const inv = state.inventory.find(i => i.id === item.id);
+          if (inv && newQty > inv.stock) {
+            showToast(`الحد الأقصى المتاح في المخزن: ${inv.stock}`);
+            e.target.value = item.qty;
+            return;
+          }
+          item.qty = newQty;
+          renderCart();
+        }
+      });
+
+      document.getElementById('cartTableBody').addEventListener('click', (e) => {
+        if (e.target.classList.contains('cart-remove-btn')) {
+          const idx = Number(e.target.dataset.removeIdx);
+          state.cart.splice(idx, 1);
+          renderCart();
+        }
+      });
+
+      document.getElementById('btnResetCase').addEventListener('click', () => {
+        document.getElementById('caseMrn').value = '';
+        document.getElementById('casePatientName').value = '';
+        document.getElementById('caseSurgeon').value = '';
+        document.getElementById('caseProcedure').value = '';
+        state.cart = [];
+        renderCart();
+      });
+
+      document.getElementById('btnPrintCase').addEventListener('click', () => {
+        window.print();
+      });
+
+      document.getElementById('btnSaveCase').addEventListener('click', () => {
+        const mrn = document.getElementById('caseMrn').value.trim();
+        const patientName = document.getElementById('casePatientName').value.trim();
+        const orRoom = document.getElementById('caseOrRoom').value;
+        const surgeon = document.getElementById('caseSurgeon').value.trim();
+        const procedure = document.getElementById('caseProcedure').value.trim();
+        const budget = Number(document.getElementById('caseBudget').value) || 0;
+
+        if (!patientName || state.cart.length === 0) {
+          showToast('أدخل اسم المريض وأضف صنفًا واحدًا على الأقل');
+          return;
+        }
+
+        // Deduct from inventory
+        state.cart.forEach(c => {
+          const inv = state.inventory.find(i => i.id === c.id);
+          if (inv) inv.stock = Math.max(0, inv.stock - c.qty);
+        });
+
+        const totalCost = state.cart.reduce((s, c) => s + c.qty * c.price, 0);
+        const newCase = {
+          caseId: 'OP-' + Date.now().toString().slice(-6),
+          date: new Date().toISOString().slice(0, 10),
+          mrn: mrn || 'بدون ملف',
+          patientName,
+          orRoom,
+          surgeon,
+          procedure: procedure || 'إجراء جراحي',
+          budget,
+          items: JSON.parse(JSON.stringify(state.cart)),
+          totalCost,
+          recordedBy: state.cloud.activeAccount || 'حساب محلي'
+        };
+
+        state.cases.unshift(newCase);
+        state.cart = [];
+        document.getElementById('caseMrn').value = '';
+        document.getElementById('casePatientName').value = '';
+        document.getElementById('caseProcedure').value = '';
+        saveState();
+        renderAll();
+        showToast('تم اعتماد الحالة وخصم المستهلكات من المخزن');
+      });
+
+      document.getElementById('filterCaseSearch').addEventListener('input', renderCases);
+      document.getElementById('filterCaseRoom').addEventListener('change', renderCases);
+
+      document.getElementById('casesTableBody').addEventListener('click', (e) => {
+        if (e.target.classList.contains('load-case-btn')) {
+          const c = state.cases.find(x => x.caseId === e.target.dataset.loadCase);
+          if (!c) return;
+          document.getElementById('caseMrn').value = c.mrn;
+          document.getElementById('casePatientName').value = c.patientName;
+          document.getElementById('caseOrRoom').value = c.orRoom;
+          document.getElementById('caseSurgeon').value = c.surgeon;
+          document.getElementById('caseProcedure').value = c.procedure;
+          document.getElementById('caseBudget').value = c.budget || 0;
+          state.cart = JSON.parse(JSON.stringify(c.items));
+          switchTab('entry');
+          renderCart();
+          showToast('تم عرض تفاصيل الحالة للمراجعة أو الطباعة');
+        }
+      });
+
+      document.getElementById('btnExportCsv').addEventListener('click', () => {
+        const headers = ['CaseID', 'Date', 'MRN', 'Patient', 'OR_Room', 'Surgeon', 'Procedure', 'TotalCost'];
+        const rows = state.cases.map(c => [c.caseId, c.date, c.mrn, `"${c.patientName}"`, `"${c.orRoom}"`, `"${c.surgeon}"`, `"${c.procedure}"`, c.totalCost].join(','));
+        const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'or-consumables-cases.csv';
+        a.click();
+      });
+
+      // Stock modal
+      const modal = document.getElementById('stockModal');
+      document.getElementById('btnOpenAddStockModal').addEventListener('click', () => {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      });
+      ['btnCloseStockModal', 'btnCancelStockModal'].forEach(id => {
+        document.getElementById(id).addEventListener('click', () => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        });
+      });
+      document.getElementById('btnSaveNewStock').addEventListener('click', () => {
+        const sku = document.getElementById('newSku').value.trim();
+        const name = document.getElementById('newName').value.trim();
+        const category = document.getElementById('newCat').value;
+        const lot = document.getElementById('newLot').value.trim();
+        const expiry = document.getElementById('newExpiry').value || '2027-12-31';
+        const stock = Math.max(1, Number(document.getElementById('newStock').value) || 1);
+        const price = Math.max(1, Number(document.getElementById('newPrice').value) || 1);
+
+        if (!sku || !name) {
+          showToast('أدخل كود الصنف واسمه');
+          return;
+        }
+        state.inventory.unshift({ id: sku, name, category, lot: lot || 'LOT-NEW', expiry, stock, minStock: 8, price });
+        saveState();
+        renderAll();
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        showToast('تمت إضافة الصنف للمخزن');
+      });
+
+      // Cloud buttons
+      document.getElementById('btnSaveCloudConfig').addEventListener('click', () => {
+        state.cloud.clientId = document.getElementById('cfgClientId').value.trim();
+        state.cloud.scope = document.getElementById('cfgScope').value;
+        state.cloud.folderId = document.getElementById('cfgFolderId').value.trim();
+        saveState();
+        showToast('تم حفظ إعدادات الربط');
+      });
+      document.getElementById('btnGoogleSignIn').addEventListener('click', connectGoogleAccount);
+      document.getElementById('btnSwitchAccount').addEventListener('click', connectGoogleAccount);
+      document.getElementById('btnQuickSync').addEventListener('click', syncToGoogleDrive);
+      document.getElementById('btnPullDrive').addEventListener('click', pullFromGoogleDrive);
+
+      document.getElementById('btnDownloadDeployHtml').addEventListener('click', () => {
+        const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'index.html';
+        a.click();
+        showToast('تم تنزيل index.html الجاهز للرفع على Firebase Hosting');
+      });
+
+      document.getElementById('btnDownloadJsonBackup').addEventListener('click', () => {
+        const json = JSON.stringify({ inventory: state.inventory, cases: state.cases }, null, 2);
+        const blob = new Blob([json], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = DRIVE_FILENAME;
+        a.click();
+      });
+    });
+  </script>
+</body>
+</html>
